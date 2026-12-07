@@ -10,14 +10,12 @@ public class TradingAccount {
     private final UUID Id;
     private final User user;
     private double balance;
-    private List<Order> orders;
     private Map<String, Integer> stockHoldings;
 
     public TradingAccount(User user, double balance) {
         this.Id = UUID.randomUUID();
         this.user = user;
         this.balance = balance;
-        this.orders = new ArrayList<>();
         this.stockHoldings = new HashMap<>();
     }
 
@@ -42,6 +40,34 @@ public class TradingAccount {
     public void withdraw(double amount) {
         if (amount > 0 && amount <= balance) {
             balance -= amount;
+        }
+    }
+
+    public void debit(double amount) {
+        if (amount > 0 && amount <= balance) {
+            balance -= amount;
+        }
+    }
+
+    public void credit(double amount) {
+        if (amount > 0) {
+            balance += amount;
+        }
+    }
+
+    public void addHolding(String stockSymbol, int quantity) {
+        stockHoldings.put(stockSymbol, stockHoldings.getOrDefault(stockSymbol, 0) + quantity);
+    }
+
+    public void removeHolding(String stockSymbol, int quantity) {
+        if (stockHoldings.containsKey(stockSymbol)) {
+            int currentQuantity = stockHoldings.get(stockSymbol);
+            if (currentQuantity >= quantity) {
+                stockHoldings.put(stockSymbol, currentQuantity - quantity);
+                if (stockHoldings.get(stockSymbol) == 0) {
+                    stockHoldings.remove(stockSymbol);
+                }
+            }
         }
     }
 

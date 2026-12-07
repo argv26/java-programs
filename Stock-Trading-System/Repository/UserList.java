@@ -10,7 +10,7 @@ public class UserList {
     private Map<UUID, User> users;
 
     public UserList() {
-        this.users = new HashMap<>(users);
+        this.users = new HashMap<>();
     }
 
     public User getUserById(String userId) {

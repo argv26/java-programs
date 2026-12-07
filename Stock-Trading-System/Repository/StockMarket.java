@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import Data.Stock;
-import Data.TradingAccount;
+
 
 public class StockMarket {
 
@@ -17,6 +17,15 @@ public class StockMarket {
 
     public Stock getStockById(String stockId) {
         return stocks.get(UUID.fromString(stockId));
+    }
+
+    public Stock getStock(String stockSymbol) {
+        for (Stock stock : stocks.values()) {
+            if (stock.getSymbol().equalsIgnoreCase(stockSymbol)) {
+                return stock;
+            }
+        }
+        return null;
     }
 
     public Map<UUID, Stock> getStocks() {

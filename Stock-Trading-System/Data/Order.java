@@ -3,6 +3,7 @@ package Data;
 import Enum.OrderType;
 import java.util.UUID;
 import Enum.OrderStatus;
+import static java.util.UUID.randomUUID;
 
 public class Order {
     private final UUID orderId;
@@ -12,8 +13,8 @@ public class Order {
     private TradingAccount tradingAccount;
     private OrderStatus orderStatus;
 
-    public Order(UUID orderId, Stock stock, int quantity, OrderType orderType, TradingAccount tradingAccount) {
-        this.orderId = orderId;
+    public Order(Stock stock, int quantity, OrderType orderType, TradingAccount tradingAccount) {
+        this.orderId = randomUUID();
         this.stock = stock;
         this.orderStatus = OrderStatus.PENDING;
         this.quantity = quantity;
@@ -44,5 +45,9 @@ public class Order {
     public void setStatus(OrderStatus status) {
         this.orderStatus = status;
         return;
+    }
+
+    public OrderStatus getStatus() {
+        return orderStatus;
     }
 }

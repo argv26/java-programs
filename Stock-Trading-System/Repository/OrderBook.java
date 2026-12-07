@@ -1,9 +1,9 @@
 package Repository;
 
 import Enum.OrderStatus;
-import Enum.OrderType;
 import Data.Order;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -23,6 +23,10 @@ public class OrderBook {
         if (order != null) {
             order.setStatus(status);
         }
+    }
+
+    public List<Order> getOrders() {
+        return orders.values().stream().toList();
     }
     
 }

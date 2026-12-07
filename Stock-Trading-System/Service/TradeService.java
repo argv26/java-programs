@@ -1,51 +1,86 @@
 package Service;
 
-import Repository.StockMarket;
-import Repository.OrderBook;
 import Data.Order;
 import Data.Stock;
 import Data.TradingAccount;
+import Enum.OrderStatus;
 import Enum.OrderType;
+import Handler.BuyOrderHandler;
+import Handler.OrderHandler;
+import Handler.SellOrderHandler;
+import Repository.OrderBook;
+import Repository.StockMarket;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 
 public class TradeService {
 
     private final StockMarket stockMarket;
     private final OrderBook orderBook;
+    private final Map<OrderType, OrderHandler> handlers;
 
     public TradeService(StockMarket stockMarket, OrderBook orderBook) {
-        this.stockMarket = stockMarket;
-        this.orderBook = orderBook;
+        this(stockMarket, orderBook, List.of(new BuyOrderHandler(), new SellOrderHandler()));
     }
 
-    public void createOrder(TradingAccount tradingAccount, String stockSymbol, int quantity, String orderType) {
-        Stock stock = stockMarket.getStock(stockSymbol);
-        if (stock != null) {
-            if (orderType.equalsIgnoreCase("BUY")) {
-                if (tradingAccount.getBalance() < stock.getPrice() * quantity) {
-                    System.out.println("Insufficient balance to place the buy order.");
-                    return;
-                }
-                if (tradingAccount.getHoldings(stockSymbol) < quantity) {
-                    System.out.println("Insufficient stock holdings to place the sell order.");
-                    return;
-                }
-                Order order = new Order(stock, quantity, OrderType.BUY, tradingAccount);
-                orderBook.addOrder(order);
-                System.out.println("Buy order created: " + order);
-            } else if (orderType.equalsIgnoreCase("SELL")) {
-                Order order = new Order(stock, quantity, OrderType.SELL, tradingAccount);
-                orderBook.addOrder(order);
-                System.out.println("Sell order created: " + order);
-            } else {
-                System.out.println("Invalid order type: " + orderType);
-            }
-        } else {
-            System.out.println("Stock not found: " + stockSymbol);
+    public TradeService(StockMarket stockMarket, OrderBook orderBook, List<OrderHandler> handlerList) {
+        this.stockMarket = stockMarket;
+        this.orderBook = orderBook;
+        this.handlers = new EnumMap<>(OrderType.class);
+        for (OrderHandler handler : handlerList) {
+            this.handlers.put(handler.getOrderType(), handler);
         }
     }
 
-    public void executeTrade(Order order) {
-        
+    public Order createOrder(TradingAccount tradingAccount, String stockSymbol, int quantity, OrderType orderType) {
+        if (tradingAccount == null) {
+            throw new IllegalArgumentException("Trading account must not be null.");
+        }
+        if (stockSymbol == null || stockSymbol.isBlank()) {
+            throw new IllegalArgumentException("Stock symbol must not be blank.");
+        }
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Quantity must be greater than zero.");
+        }
+        if (orderType == null) {
+            throw new IllegalArgumentException("Order type must not be null.");
+        }
+
+        Stock stock = stockMarket.getStock(stockSymbol);
+        if (stock == null) {
+            throw new IllegalArgumentException("Stock not found: " + stockSymbol);
+        }
+
+        OrderHandler handler = getHandler(orderType);
+        handler.validate(tradingAccount, stock, quantity);
+
+        Order order = new Order(stock, quantity, orderType, tradingAccount);
+        orderBook.addOrder(order);
+        return order;
     }
-    
+
+    public void executeTrade(Order order) {
+        if (order == null) {
+            throw new IllegalArgumentException("Order must not be null.");
+        }
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw new IllegalStateException("Only PENDING orders can be executed. Current status: " + order.getStatus());
+        }
+
+        OrderHandler handler = getHandler(order.getOrderType());
+        Stock stock = order.getStock();
+
+        handler.execute(order.getTradingAccount(), stock, order.getQuantity());
+        order.setStatus(OrderStatus.FILLED);
+        handler.updatePrice(stock, order.getQuantity());
+    }
+
+    private OrderHandler getHandler(OrderType orderType) {
+        OrderHandler handler = handlers.get(orderType);
+        if (handler == null) {
+            throw new UnsupportedOperationException("No handler registered for order type: " + orderType);
+        }
+        return handler;
+    }
 }

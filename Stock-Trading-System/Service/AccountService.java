@@ -6,7 +6,7 @@ public class AccountService {
 
     UserList UserList;
 
-    AccountService(UserList UserList) {
+    public AccountService(UserList UserList) {
         this.UserList = UserList;
     }
 
