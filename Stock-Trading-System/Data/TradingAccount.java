@@ -1,8 +1,7 @@
 package Data;
 
-import java.util.ArrayList;
+
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -27,39 +26,37 @@ public class TradingAccount {
         return user;
     }
 
-    public double getBalance() {
+    public synchronized double getBalance() {
         return balance;
     }
 
-    public void deposit(double amount) {
+    public synchronized void deposit(double amount) {
         if (amount > 0) {
             balance += amount;
         }
     }
 
-    public void withdraw(double amount) {
+    public synchronized boolean withdraw(double amount) {
         if (amount > 0 && amount <= balance) {
             balance -= amount;
+            return true;
         }
+        return false;
     }
 
-    public void debit(double amount) {
-        if (amount > 0 && amount <= balance) {
-            balance -= amount;
-        }
+    public synchronized boolean debit(double amount) {
+        return withdraw(amount);
     }
 
-    public void credit(double amount) {
-        if (amount > 0) {
-            balance += amount;
-        }
+    public synchronized void credit(double amount) {
+        deposit(amount);
     }
 
-    public void addHolding(String stockSymbol, int quantity) {
+    public synchronized void addHolding(String stockSymbol, int quantity) {
         stockHoldings.put(stockSymbol, stockHoldings.getOrDefault(stockSymbol, 0) + quantity);
     }
 
-    public void removeHolding(String stockSymbol, int quantity) {
+    public synchronized boolean removeHolding(String stockSymbol, int quantity) {
         if (stockHoldings.containsKey(stockSymbol)) {
             int currentQuantity = stockHoldings.get(stockSymbol);
             if (currentQuantity >= quantity) {
@@ -67,15 +64,17 @@ public class TradingAccount {
                 if (stockHoldings.get(stockSymbol) == 0) {
                     stockHoldings.remove(stockSymbol);
                 }
+                return true;
             }
         }
+        return false;
     }
 
-    public void setHoldings(String stockSymbol, int quantity) {
+    public synchronized void setHoldings(String stockSymbol, int quantity) {
         stockHoldings.put(stockSymbol, quantity);
     }
 
-    public int getHoldings(String stockSymbol) {
+    public synchronized int getHoldings(String stockSymbol) {
         return stockHoldings.getOrDefault(stockSymbol, 0);
     }
 }

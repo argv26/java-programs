@@ -1,20 +1,21 @@
 package Data;
 
-import Enum.OrderType;
-import java.util.UUID;
 import Enum.OrderStatus;
-import static java.util.UUID.randomUUID;
+import Enum.OrderType;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class Order {
-    private final UUID orderId;
+    private static final AtomicLong ID_GENERATOR = new AtomicLong(0);
+
+    private final long orderId;
     private final Stock stock;
-    private int quantity;
-    private OrderType orderType;
-    private TradingAccount tradingAccount;
-    private OrderStatus orderStatus;
+    private final int quantity;
+    private final OrderType orderType;
+    private final TradingAccount tradingAccount;
+    private volatile OrderStatus orderStatus;
 
     public Order(Stock stock, int quantity, OrderType orderType, TradingAccount tradingAccount) {
-        this.orderId = randomUUID();
+        this.orderId = ID_GENERATOR.incrementAndGet();
         this.stock = stock;
         this.orderStatus = OrderStatus.PENDING;
         this.quantity = quantity;
@@ -22,7 +23,7 @@ public class Order {
         this.tradingAccount = tradingAccount;
     }
 
-    public UUID getOrderId() {
+    public long getOrderId() {
         return orderId;
     }
 

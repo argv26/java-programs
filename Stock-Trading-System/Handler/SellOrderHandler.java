@@ -25,14 +25,14 @@ public class SellOrderHandler implements OrderHandler {
     @Override
     public void execute(TradingAccount account, Stock stock, int quantity) {
         double totalProceeds = stock.getPrice() * quantity;
-        account.removeHolding(stock.getSymbol(), quantity);
+        if (!account.removeHolding(stock.getSymbol(), quantity)) {
+            throw new IllegalStateException("Insufficient stock holdings to execute the sell order.");
+        }
         account.credit(totalProceeds);
     }
 
     @Override
     public void updatePrice(Stock stock, int quantity) {
-        double currentPrice = stock.getPrice();
-        double updatedPrice = currentPrice * (1 - PRICE_IMPACT_RATE * quantity);
-        stock.setPrice(Math.max(MIN_STOCK_PRICE, updatedPrice));
+        stock.applyPriceImpact(PRICE_IMPACT_RATE, quantity, false);
     }
 }

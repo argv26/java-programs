@@ -25,13 +25,14 @@ public class BuyOrderHandler implements OrderHandler {
     @Override
     public void execute(TradingAccount account, Stock stock, int quantity) {
         double totalCost = stock.getPrice() * quantity;
-        account.debit(totalCost);
+        if (!account.debit(totalCost)) {
+            throw new IllegalStateException("Insufficient balance to execute the buy order.");
+        }
         account.addHolding(stock.getSymbol(), quantity);
     }
 
     @Override
     public void updatePrice(Stock stock, int quantity) {
-        double currentPrice = stock.getPrice();
-        stock.setPrice(currentPrice * (1 + PRICE_IMPACT_RATE * quantity));
+        stock.applyPriceImpact(PRICE_IMPACT_RATE, quantity, true);
     }
 }

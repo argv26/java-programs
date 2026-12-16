@@ -13,6 +13,8 @@ import Repository.StockMarket;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
 
 public class TradeService {
 
@@ -71,9 +73,50 @@ public class TradeService {
         OrderHandler handler = getHandler(order.getOrderType());
         Stock stock = order.getStock();
 
-        handler.execute(order.getTradingAccount(), stock, order.getQuantity());
-        order.setStatus(OrderStatus.FILLED);
-        handler.updatePrice(stock, order.getQuantity());
+        try {
+            handler.execute(order.getTradingAccount(), stock, order.getQuantity());
+            order.setStatus(OrderStatus.FILLED);
+            handler.updatePrice(stock, order.getQuantity());
+        } catch (IllegalStateException e) {
+            order.setStatus(OrderStatus.CANCELLED);
+            throw e;
+        }
+    }
+
+    /**
+     * Atomically creates and executes an order under the stock's fair ReentrantLock.
+     * Cancels (throws) if the lock cannot be acquired within {@code timeoutMs}.
+     */
+    public Order placeAndExecuteOrder(
+            TradingAccount tradingAccount,
+            String stockSymbol,
+            int quantity,
+            OrderType orderType,
+            long timeoutMs) {
+        Stock stock = stockMarket.getStock(stockSymbol);
+        if (stock == null) {
+            throw new IllegalArgumentException("Stock not found: " + stockSymbol);
+        }
+
+        ReentrantLock lock = stock.getTradeLock();
+        boolean acquired = false;
+        try {
+            acquired = lock.tryLock(timeoutMs, TimeUnit.MILLISECONDS);
+            if (!acquired) {
+                throw new IllegalStateException(
+                        "Order cancelled: timed out after " + timeoutMs + "ms waiting for " + stockSymbol);
+            }
+            Order order = createOrder(tradingAccount, stockSymbol, quantity, orderType);
+            executeTrade(order);
+            return order;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Order cancelled: thread interrupted while waiting for " + stockSymbol, e);
+        } finally {
+            if (acquired) {
+                lock.unlock();
+            }
+        }
     }
 
     private OrderHandler getHandler(OrderType orderType) {
